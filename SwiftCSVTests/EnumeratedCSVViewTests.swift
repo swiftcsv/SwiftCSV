@@ -96,4 +96,18 @@ class EnumeratedViewTests: XCTestCase {
         csv = try CSV<Enumerated>(string: "id\tthe, name,age\n1\tAlice, In, Wonderland\t18\n2\tBob\t19\n3\tCharlie\t20", delimiter: .tab)
         XCTAssertEqual(csv.serialized, "id\tthe, name,age\n1\tAlice, In, Wonderland\t18\n2\tBob\t19\n3\tCharlie\t20")
     }
+
+    // RFC 4180: fields that contain a line break must be enclosed in double quotes,
+    // otherwise the serialized output can no longer be parsed back into the same rows.
+    func testSerializationQuotesEmbeddedNewlines() throws {
+        csv = try CSV<Enumerated>(string: "id,name,age\n1,\"Alice\nWonderland\",18\n2,Bob,19")
+
+        let serialized = csv.serialized
+        XCTAssertEqual(serialized, "id,name,age\n1,\"Alice\nWonderland\",18\n2,Bob,19")
+
+        // The serialized form must round-trip back to the same rows.
+        let roundTripped = try CSV<Enumerated>(string: serialized)
+        XCTAssertEqual(roundTripped.header, csv.header)
+        XCTAssertEqual(roundTripped.rows, csv.rows)
+    }
 }

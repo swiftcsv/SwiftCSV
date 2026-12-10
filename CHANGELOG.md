@@ -14,6 +14,10 @@ API Changes:
 
 - Allow `enumerateAsArray` and `enumerateAsDict` to accept a function that throws.
 
+Bugfixes:
+
+- Serialization now wraps fields that contain line breaks in double quotes, so the output stays valid per RFC 4180 and round-trips back into the same rows.
+
 ## 0.10.0
 
 Other:
