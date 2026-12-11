@@ -35,6 +35,12 @@ struct ParsingState {
         self.finishField = finishField
     }
 
+    func finishInput() throws {
+        if parsingQuotes && !innerQuotes {
+            throw CSVParseError.quotation(message: "Unterminated quoted field at end of input")
+        }
+    }
+
     /// - Throws: `CSVParseError`
     mutating func change(_ char: Character) throws {
         if atStart {
@@ -84,7 +90,7 @@ struct ParsingState {
                     innerQuotes = false
                 } else if char == delimiter {
                     atStart = true
-                    parsingField = false
+                    parsingQuotes = false
                     innerQuotes = false
                     try finishField()
                 } else if char.isNewline {

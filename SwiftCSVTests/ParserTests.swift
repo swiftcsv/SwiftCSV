@@ -45,6 +45,29 @@ class FinalEmptyFieldTests: XCTestCase {
 }
 
 class ParserTests: XCTestCase {
+    func testRejectsUnterminatedQuotedFieldAtEOF() {
+        for row in ["\"", "\"text", "\"line\nbreak", "\"a\"\""] {
+            XCTAssertThrowsError(try EnumeratedCSV(string: "header\n" + row, delimiter: .comma)) { error in
+                guard case CSVParseError.quotation = error else {
+                    return XCTFail("Expected a quotation error for \(row.debugDescription), got \(error)")
+                }
+            }
+        }
+    }
+
+    func testAcceptsClosedQuotedFieldsAtEOF() throws {
+        let csv = try EnumeratedCSV(string: "header\n\"a\"\"\"", delimiter: .comma)
+        XCTAssertEqual(csv.rows, [["a\""]])
+
+        let mixed = try EnumeratedCSV(string: "first,second\n\"x\",y", delimiter: .comma)
+        XCTAssertEqual(mixed.rows, [["x", "y"]])
+    }
+
+    func testRowLimitDoesNotReadUnterminatedQuotedField() throws {
+        let csv = try EnumeratedCSV(string: "header\nvalue\n\"", delimiter: .comma, rowLimit: 1)
+        XCTAssertEqual(csv.rows, [["value"]])
+    }
+
     func testParseArray_RowLimitAndOffset() throws {
         let string = "id,name\n1,foo\n2,bar\n3,baz"
 
