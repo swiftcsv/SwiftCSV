@@ -13,6 +13,7 @@ Other:
 API Changes:
 
 - Allow `enumerateAsArray` and `enumerateAsDict` to accept a function that throws.
+- Named CSVs and dictionary enumeration now throw `CSVParseError.duplicateHeader` instead of silently losing columns. Use `EnumeratedCSV` to preserve repeated headers (#147, building on #136 by @TomorrowMC).
 
 Bugfixes:
 
