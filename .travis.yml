@@ -5,7 +5,6 @@ branches:
     - gh-pages
 
 install:
-  - gem install cocoapods --pre -N
   - gem install xcpretty -N
 
 env:
@@ -33,7 +32,6 @@ matrix:
 
 script:
   - set -o pipefail
-  - pod --version
   - xcodebuild -version
   - xcodebuild -showsdks
   - xcodebuild
@@ -47,7 +45,6 @@ script:
     GCC_INSTRUMENT_PROGRAM_FLOW_ARCS=YES
     GCC_GENERATE_TEST_COVERAGE_FILES=YES
     SWIFT_VERSION=$SWIFT_VERSION
-  - pod lib lint --quick
 
 after_success:
   - bash <(curl -s https://codecov.io/bash)
