@@ -19,7 +19,9 @@ Bugfixes:
 
 - Serialization now wraps fields that contain line breaks in double quotes, preserving embedded line breaks when the output is parsed again. (#145, #149)
 - Preserve trailing empty fields and quoted-empty rows even without a final newline (#146).
-- Throw a quotation error for an unterminated quoted field instead of returning a partial field at end of input.
+- Throw a quotation error for an unterminated quoted field instead of returning a partial field at end of input (#150).
+- Round-trip quoted fields when a double quote shares a Unicode grapheme with neighboring text, without splitting custom delimiters (#150).
+- Return without scanning input or calling the callback when array enumeration requests `rowLimit: 0` (#150).
 
 Other:
 
