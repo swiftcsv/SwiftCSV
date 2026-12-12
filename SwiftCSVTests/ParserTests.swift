@@ -74,6 +74,14 @@ class ParserTests: XCTestCase {
         XCTAssertEqual(csv.rows, [["value"]])
     }
 
+    func testZeroRowLimitDoesNotParseSkippedRows() throws {
+        let csv = try EnumeratedCSV(string: "header\nvalue\n\"partial", delimiter: .comma, rowLimit: 1)
+
+        XCTAssertNoThrow(try csv.enumerateAsArray(startAt: 3, rowLimit: 0) { _ in
+            XCTFail("Expected no rows for a zero row limit")
+        })
+    }
+
     func testParseArray_RowLimitAndOffset() throws {
         let string = "id,name\n1,foo\n2,bar\n3,baz"
 
