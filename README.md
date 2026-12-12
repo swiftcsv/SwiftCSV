@@ -95,13 +95,13 @@ csv.columns        //=> ["id": ["1", "2"], "name": ["Alice", "Bob"], "age": ["18
 The rows can also be parsed and passed to a block on the fly, reducing the memory needed to store the whole lot in an array:
 
 ```swift
-// Access each row as an array (inner array not guaranteed to always be equal length to the header)
-csv.enumerateAsArray { array in
-    print(array.first)
+// Access each row as an array, including the header row.
+try csv.enumerateAsArray(rowLimit: nil) { array in
+    print(array.first ?? "")
 }
-// Access them as a dictionary
-csv.enumerateAsDict { dict in
-    print(dict["name"])
+// Access each data row as a dictionary.
+try csv.enumerateAsDict { dict in
+    print(dict["name"] ?? "")
 }
 ```
 
