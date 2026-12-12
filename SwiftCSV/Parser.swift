@@ -110,10 +110,7 @@ enum Parser {
 
         while currentIndex < endIndex,
               !limitReached(rowIndex) {
-            let char = text[currentIndex]
-
-            try state.change(char)
-
+            try state.change(text[currentIndex])
             currentIndex = text.index(after: currentIndex)
         }
 
