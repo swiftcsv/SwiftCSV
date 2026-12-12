@@ -13,12 +13,17 @@ Other:
 API Changes:
 
 - Allow `enumerateAsArray` and `enumerateAsDict` to accept a function that throws.
+- Named CSVs and dictionary enumeration now throw `CSVParseError.duplicateHeader` instead of silently losing columns. Use `EnumeratedCSV` to preserve repeated headers (#147, building on #136 by @TomorrowMC).
 
 Bugfixes:
 
 - Serialization now wraps fields that contain line breaks in double quotes, preserving embedded line breaks when the output is parsed again. (#145, #149)
 - Preserve trailing empty fields and quoted-empty rows even without a final newline (#146).
 - Throw a quotation error for an unterminated quoted field instead of returning a partial field at end of input.
+
+Other:
+
+- Removed CocoaPods support for new releases. Use Swift Package Manager or Carthage instead.
 
 ## 0.10.0
 

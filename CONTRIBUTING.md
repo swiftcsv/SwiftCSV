@@ -73,11 +73,8 @@ Here's a checklist for you about what makes Pull Requests to SwiftCSV shine:
 
 ## Publishing New Releases
 
-Members of the [@SwiftCSV/releases](https://github.com/orgs/swiftcsv/teams/releases) team have the necessary permissions to publish a new version to CocoaPods. If you want a new version of SwiftCSV to be published you should ping these folks.
-
 To create a new release, create a pull request targeting either `master`, or a separate release branch for hot-fixes, with the following:
 
-- [ ] Bump version number in `SwiftCSV.podspec` and `Info.plist` (We follow [semver](https://semver.org/) - most importantly any breaking API change should result in a major API version bump)
+- [ ] Bump the version number in `Configuration/Project.xcconfig` (We follow [semver](https://semver.org/) - most importantly any breaking API change should result in a major API version bump)
 - [ ] Create a tag off of the relevant branch (`master` for regular release) and add relevant changelog entries to the [release list on GitHub](https://github.com/swiftcsv/SwiftCSV/releases) 
-- [ ] Publish the new version to the CocoaPods trunk via `pod trunk push`
 
