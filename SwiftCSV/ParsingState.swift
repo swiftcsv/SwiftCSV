@@ -45,15 +45,30 @@ struct ParsingState {
 
     /// - Throws: `CSVParseError`
     mutating func change(_ char: Character) throws {
+        // Quotes are scalar syntax, but a custom delimiter matches a whole grapheme.
+        guard !char.isASCII, char != delimiter, char.unicodeScalars.contains("\"") else {
+            try consume(char, recognizingSyntax: true)
+            return
+        }
+
+        for scalar in char.unicodeScalars {
+            try consume(Character(scalar), recognizingSyntax: scalar == "\"")
+        }
+    }
+
+    private mutating func consume(_ char: Character, recognizingSyntax: Bool) throws {
+        let isQuote = recognizingSyntax && char == "\""
+        let isDelimiter = recognizingSyntax && char == delimiter
+
         if atStart {
-            if char == "\"" {
+            if isQuote {
                 atStart = false
                 parsingQuotes = true
-            } else if char == delimiter {
+            } else if isDelimiter {
                 try finishField()
-            } else if char.isNewline {
+            } else if recognizingSyntax && char.isNewline {
                 try finishRow()
-            } else if char.isWhitespace {
+            } else if recognizingSyntax && char.isWhitespace {
               // ignore whitespaces between fields
             } else {
                 parsingField = true
@@ -62,21 +77,21 @@ struct ParsingState {
             }
         } else if parsingField {
             if innerQuotes {
-                if char == "\"" {
+                if isQuote {
                     try appendChar(char)
                     innerQuotes = false
                 } else {
                     throw CSVParseError.quotation(message: "Can't have non-quote here: \(char)")
                 }
             } else {
-                if char == "\"" {
+                if isQuote {
                     innerQuotes = true
-                } else if char == delimiter {
+                } else if isDelimiter {
                     atStart = true
                     parsingField = false
                     innerQuotes = false
                     try finishField()
-                } else if char.isNewline {
+                } else if recognizingSyntax && char.isNewline {
                     atStart = true
                     parsingField = false
                     innerQuotes = false
@@ -87,26 +102,26 @@ struct ParsingState {
             }
         } else if parsingQuotes {
             if innerQuotes {
-                if char == "\"" {
+                if isQuote {
                     try appendChar(char)
                     innerQuotes = false
-                } else if char == delimiter {
+                } else if isDelimiter {
                     atStart = true
                     parsingQuotes = false
                     innerQuotes = false
                     try finishField()
-                } else if char.isNewline {
+                } else if recognizingSyntax && char.isNewline {
                     atStart = true
                     parsingQuotes = false
                     innerQuotes = false
                     try finishRow()
-                } else if char.isWhitespace {
+                } else if recognizingSyntax && char.isWhitespace {
                   // ignore whitespaces between fields
                 } else {
                     throw CSVParseError.quotation(message: "Can't have non-quote here: \(char)")
                 }
             } else {
-                if char == "\"" {
+                if isQuote {
                     innerQuotes = true
                 } else {
                     try appendChar(char)
