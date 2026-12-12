@@ -45,6 +45,87 @@ class FinalEmptyFieldTests: XCTestCase {
 }
 
 class ParserTests: XCTestCase {
+    func testRejectsUnterminatedQuotedFieldAtEOF() {
+        for row in ["\"", "\"partial", "\"line\nbreak", "\"a\"\""] {
+            let text = "header\nvalue\n" + row
+            XCTAssertThrowsError(try EnumeratedCSV(string: text, delimiter: .comma), row.debugDescription) { error in
+                guard case CSVParseError.quotation = error else {
+                    return XCTFail("Expected a quotation error for \(row.debugDescription), got \(error)")
+                }
+            }
+        }
+    }
+
+    func testAcceptsClosingQuoteAfterDoubledQuoteAtEOF() throws {
+        let csv = try EnumeratedCSV(string: "header\n\"a\"\"\"", delimiter: .comma)
+        XCTAssertEqual(csv.rows, [["a\""]])
+    }
+
+    func testPreservesQuotedAndFollowingFieldsWithoutFinalNewline() throws {
+        let mixed = try EnumeratedCSV(string: "first,second\n\"x\",y", delimiter: .comma)
+        XCTAssertEqual(mixed.rows, [["x", "y"]])
+
+        let trailingEmpty = try EnumeratedCSV(string: "first,second\n\"x\",", delimiter: .comma)
+        XCTAssertEqual(trailingEmpty.rows, [["x", ""]])
+    }
+
+    func testRoundTripsQuotedCellEndingInUnicodePrependScalar() throws {
+        let csv = try EnumeratedCSV(string: "header\nx,\u{0600}", delimiter: .semicolon)
+        XCTAssertEqual(csv.rows, [["x,\u{0600}"]])
+
+        let serialized = csv.content.serialize(header: csv.header, delimiter: .comma)
+        let reparsed = try EnumeratedCSV(string: serialized, delimiter: .comma)
+        XCTAssertEqual(reparsed.rows, [["x,\u{0600}"]])
+    }
+
+    func testRowLimitDoesNotReadUnterminatedQuotedField() throws {
+        let csv = try EnumeratedCSV(string: "header\nvalue\n\"partial", delimiter: .comma, rowLimit: 1)
+        XCTAssertEqual(csv.rows, [["value"]])
+    }
+
+    func testZeroRowLimitDoesNotParseSkippedRows() throws {
+        let csv = try EnumeratedCSV(string: "header\nvalue\n\"partial", delimiter: .comma, rowLimit: 1)
+
+        XCTAssertNoThrow(try csv.enumerateAsArray(startAt: 3, rowLimit: 0) { _ in
+            XCTFail("Expected no rows for a zero row limit")
+        })
+    }
+
+    func testParsesMultiScalarCustomDelimiter() throws {
+        let csv = try EnumeratedCSV(string: "first👩‍💻second\nx👩‍💻y", delimiter: .character("👩‍💻"))
+        XCTAssertEqual(csv.header, ["first", "second"])
+        XCTAssertEqual(csv.rows, [["x", "y"]])
+    }
+
+    func testKeepsQuoteBearingDelimiterIntact() throws {
+        let csv = try EnumeratedCSV(string: "first\"\u{0301}second\n\"x\"\"\u{0301}y", delimiter: .character("\"\u{0301}"))
+        XCTAssertEqual(csv.header, ["first", "second"])
+        XCTAssertEqual(csv.rows, [["x", "y"]])
+    }
+
+    func testDoesNotTreatQuoteClusterFragmentAsDelimiter() {
+        let text = "header\n\"x\"\u{0301}y"
+        XCTAssertThrowsError(try EnumeratedCSV(string: text, delimiter: .character("\u{0301}"))) { error in
+            guard case CSVParseError.quotation = error else {
+                return XCTFail("Expected a quotation error, got \(error)")
+            }
+        }
+    }
+
+    func testRoundTripsEscapedQuotesJoinedToUnicodePayload() throws {
+        let examples = [
+            ("header\n\"\"\"\u{0301}\"", "\"\u{0301}"),
+            ("header\n\"\"\"\u{0301},\"", "\"\u{0301},"),
+            ("header\n\"\u{0600}\"\"\"", "\u{0600}\"")
+        ]
+        for (text, value) in examples {
+            let csv = try EnumeratedCSV(string: text, delimiter: .comma)
+            XCTAssertEqual(csv.rows, [[value]])
+            XCTAssertEqual(csv.serialized, text)
+            XCTAssertEqual(try EnumeratedCSV(string: csv.serialized, delimiter: .comma).rows, [[value]])
+        }
+    }
+
     func testParseArray_RowLimitAndOffset() throws {
         let string = "id,name\n1,foo\n2,bar\n3,baz"
 
