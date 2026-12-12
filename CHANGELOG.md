@@ -8,12 +8,12 @@ Bugfixes:
 Other:
 -->
 
-## Unreleased
+## 0.11.0
 
 API Changes:
 
-- Allow `enumerateAsArray` and `enumerateAsDict` to accept a function that throws.
-- Named CSVs and dictionary enumeration now throw `CSVParseError.duplicateHeader` instead of silently losing columns. Use `EnumeratedCSV` to preserve repeated headers (#147, building on #136 by @TomorrowMC).
+- **Breaking:** Named CSVs and dictionary enumeration now throw `CSVParseError.duplicateHeader` instead of silently losing columns. Use `EnumeratedCSV` to preserve repeated headers (#147, building on #136 by @TomorrowMC).
+- `enumerateAsArray` and `enumerateAsDict` now accept throwing callbacks and propagate their errors (#144).
 
 Bugfixes:
 
@@ -22,7 +22,7 @@ Bugfixes:
 
 Other:
 
-- Removed CocoaPods support for new releases. Use Swift Package Manager or Carthage instead.
+- Removed CocoaPods support for new releases. Use Swift Package Manager or Carthage instead (#152).
 
 ## 0.10.0
 
