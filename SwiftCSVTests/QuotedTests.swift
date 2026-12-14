@@ -69,4 +69,14 @@ class QuotedTests: XCTestCase {
         let read = try String(contentsOf: csvURL, encoding: .utf8)
         XCTAssertEqual(serialized, read)
     }
+
+    func testQuotedLeadingWhitespaceSurvivesRoundTrip() throws {
+        let source = "id,name\n1,\"  Alice\"\n2,\" \""
+        let original = try CSV<Enumerated>(string: source)
+        XCTAssertEqual(original.rows, [["1", "  Alice"], ["2", " "]])
+
+        XCTAssertEqual(original.serialized, source)
+        let decoded = try CSV<Enumerated>(string: original.serialized)
+        XCTAssertEqual(decoded.rows, original.rows)
+    }
 }
