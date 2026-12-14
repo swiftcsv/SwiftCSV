@@ -21,6 +21,12 @@ class EnumeratedViewTests: XCTestCase {
         csv = nil
     }
 
+    func testEnumerateAsArrayWithDefaultArguments() throws {
+        var rows: [[String]] = []
+        try csv.enumerateAsArray { rows.append($0) }
+        XCTAssertEqual(rows, [csv.header] + csv.rows)
+    }
+
     func testRows() {
         let expected = [
             ["1", "Alice", "18"],
