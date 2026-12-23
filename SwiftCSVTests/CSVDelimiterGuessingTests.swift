@@ -61,6 +61,19 @@ class CSVDelimiterGuessingTests: XCTestCase {
         XCTAssertEqual(CSVDelimiter.guessed(string: "\n  \n \na\tb\tc"), .tab)
     }
 
+    func testGuessDelimiter_QuotedHeaderWithLineBreak() throws {
+        XCTAssertEqual(CSVDelimiter.guessed(string: "\"first\nname\",age\nAlice;1,18"), .comma)
+        XCTAssertEqual(CSVDelimiter.guessed(string: "\"first\nname\";age\nAlice,1;18"), .semicolon)
+        XCTAssertEqual(CSVDelimiter.guessed(string: "\"first\r\nname\"\tage\r\nAlice,1\t18"), .tab)
+        XCTAssertEqual(CSVDelimiter.guessed(string: "\"first\nname\"\nAlice;1"), .comma,
+                       "Does not look for separators past the first row")
+    }
+
+    func testInitWithGuessedDelimiter_QuotedHeaderWithLineBreak() throws {
+        let csv = try NamedCSV(string: "\"first\nname\";age\nAlice;18")
+        XCTAssertEqual(csv.header, ["first\nname", "age"])
+        XCTAssertEqual(csv.rows, [["first\nname": "Alice", "age": "18"]])
+    }
     
     func testInitWithGuessedDelimiter() throws {
         let semicolonCSV = try NamedCSV(string: "id;name;age\n1;Alice;18\n2;Bob;19\n3;Charlie")
