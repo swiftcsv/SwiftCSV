@@ -116,8 +116,9 @@ enum Parser {
         }
 
         // Append remainder of the cache, unless we're past the limit already.
-        if !limitReached(rowIndex), rowIndex >= offset {
-            if !field.isEmpty || !fields.isEmpty || !state.atStart {
+        if !limitReached(rowIndex) {
+            try state.finishInput()
+            if rowIndex >= offset, !field.isEmpty || !fields.isEmpty || !state.atStart {
                 fields.append(field)
                 try rowCallback(fields)
             }

@@ -45,6 +45,29 @@ class FinalEmptyFieldTests: XCTestCase {
 }
 
 class ParserTests: XCTestCase {
+    func testRejectsUnescapedQuoteAtEndOfUnquotedField() {
+        for row in ["a\"", "x,a\"", "a\"\"\""] {
+            for ending in ["", "\n"] {
+                let text = "header\n" + row + ending
+                XCTAssertThrowsError(try EnumeratedCSV(string: text, delimiter: .comma), text.debugDescription) { error in
+                    guard case CSVParseError.quotation = error else {
+                        return XCTFail("Expected a quotation error for \(text.debugDescription), got \(error)")
+                    }
+                }
+            }
+        }
+    }
+
+    func testAcceptsDoubledQuoteAtEndOfUnquotedField() throws {
+        let csv = try EnumeratedCSV(string: "header\na\"\"", delimiter: .comma)
+        XCTAssertEqual(csv.rows, [["a\""]])
+    }
+
+    func testRowLimitDoesNotReadUnescapedQuoteAtEndOfInput() throws {
+        let csv = try EnumeratedCSV(string: "header\nvalue\na\"", delimiter: .comma, rowLimit: 1)
+        XCTAssertEqual(csv.rows, [["value"]])
+    }
+
     func testParseArray_RowLimitAndOffset() throws {
         let string = "id,name\n1,foo\n2,bar\n3,baz"
 

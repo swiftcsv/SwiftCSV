@@ -21,6 +21,7 @@ Bugfixes:
 - Serialization now wraps fields that contain line breaks in double quotes, preserving embedded line breaks when the output is parsed again. (#145, #149)
 - Preserve trailing empty fields and quoted-empty rows even without a final newline (#146).
 - Serialization now wraps fields that start with whitespace in double quotes, so the leading whitespace survives parsing the output again.
+- Throw a quotation error for an unescaped quote at the end of an unquoted field, also without a final newline (#159).
 
 Other:
 

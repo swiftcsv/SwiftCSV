@@ -123,7 +123,7 @@ class URLTests: XCTestCase {
         var csv: CSV<Named>?
         let csvString: String = """
 Part Number,Description,Unit Price,Qty
-12345,Heizölrückstoßabdämpfung,"€ 100,00",2"
+12345,Heizölrückstoßabdämpfung,"€ 100,00",2
 """
         let csvStringWithBOM = "\u{FEFF}" + csvString
 
