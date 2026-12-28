@@ -76,6 +76,22 @@ class EnumeratedViewTests: XCTestCase {
         XCTAssertEqual(csv.columns, expectedColumns)
     }
 
+    func testSerializationKeepsEmptyLastRowOfSingleColumnTable() throws {
+        let original = try EnumeratedCSV(string: "h\na\n\"\"", delimiter: .comma)
+        let reread = try EnumeratedCSV(string: original.serialized, delimiter: .comma)
+        XCTAssertEqual(reread.rows, [["a"], [""]])
+    }
+
+    func testSerializationLeavesOtherTablesUnchanged() throws {
+        // Several columns with empty cells.
+        csv = try CSV<Enumerated>(string: "a,b\n,\n,", delimiter: .comma)
+        XCTAssertEqual(csv.serialized, "a,b\n,\n,")
+
+        // A single column with non-empty cells.
+        csv = try CSV<Enumerated>(string: "h\na\nb", delimiter: .comma)
+        XCTAssertEqual(csv.serialized, "h\na\nb")
+    }
+
     func testSerialization() throws {
         // Comma-separated values.
         XCTAssertEqual(csv.serialized, "id,name,age\n1,Alice,18\n2,Bob,19\n3,Charlie,20")

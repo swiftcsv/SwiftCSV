@@ -12,8 +12,12 @@ enum Serializer {
     static func serialize(header: [String], rows: [[String]], delimiter: CSVDelimiter) -> String {
         let head = serializeRow(row: header, delimiter: delimiter) + newline
 
-        let content = rows.map { row in
-            serializeRow(row: row, delimiter: delimiter)
+        let content = rows.map { row -> String in
+            // In a single-column table an empty cell is written as "", because a blank last line is read as no row.
+            if header.count == 1 && row == [""] {
+                return "\"\""
+            }
+            return serializeRow(row: row, delimiter: delimiter)
         }.joined(separator: newline)
 
         return head + content
