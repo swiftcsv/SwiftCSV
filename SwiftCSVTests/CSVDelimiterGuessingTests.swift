@@ -69,6 +69,10 @@ class CSVDelimiterGuessingTests: XCTestCase {
                        "Does not look for separators past the first row")
     }
 
+    func testGuessDelimiter_QuotedHeaderWithLineBreakAndEmbeddedQuotes() throws {
+        XCTAssertEqual(CSVDelimiter.guessed(string: "\"\"\"first\"\"\nname\";age\nAlice,1;18"), .semicolon)
+    }
+
     func testInitWithGuessedDelimiter_QuotedHeaderWithLineBreak() throws {
         let csv = try NamedCSV(string: "\"first\nname\";age\nAlice;18")
         XCTAssertEqual(csv.header, ["first\nname", "age"])
