@@ -10,7 +10,7 @@ extension CSV {
     /// Parse the file and call a block on each row, passing it in as a list of fields.
     /// - Parameters limitTo: Maximum absolute line number in the content, *not* maximum amount of rows.
     @available(*, deprecated, message: "Use enumerateAsArray(startAt:rowLimit:_:) instead")
-    public func enumerateAsArray(limitTo maxRow: Int? = nil, startAt: Int = 0, _ rowCallback: @escaping ([String]) -> ()) throws {
+    public func enumerateAsArray(limitTo maxRow: Int?, startAt: Int = 0, _ rowCallback: @escaping ([String]) -> ()) throws {
 
         try Parser.enumerateAsArray(text: self.text, delimiter: self.delimiter, startAt: startAt, rowLimit: maxRow.map { $0 - startAt }, rowCallback: rowCallback)
     }
