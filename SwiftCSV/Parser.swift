@@ -65,7 +65,12 @@ enum Parser {
                                  startAt offset: Int = 0,
                                  rowLimit: Int? = nil,
                                  rowCallback: @escaping ([String]) throws -> ()) throws {
-        let maxRowIndex = rowLimit.flatMap { $0 < 0 ? nil : offset + $0 }
+        let maxRowIndex = rowLimit.flatMap { limit -> Int? in
+            guard limit >= 0 else { return nil }
+            let (index, overflow) = offset.addingReportingOverflow(limit)
+            // A limit beyond Int.max cannot be reached by any row index.
+            return overflow ? nil : index
+        }
 
         var currentIndex = text.startIndex
         let endIndex = text.endIndex
