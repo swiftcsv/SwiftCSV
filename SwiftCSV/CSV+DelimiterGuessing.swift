@@ -11,6 +11,13 @@ import Foundation
 extension CSVDelimiter {
     public static let recognized: [CSVDelimiter] = [.comma, .tab, .semicolon]
 
+    /// Custom delimiters match whole characters. For example, the delimiter "e"
+    /// must not split an accented "é" written as two scalars.
+    static func recognizedScalar(for delimiter: Character) -> Unicode.Scalar? {
+        guard recognized.contains(where: { $0.rawValue == delimiter }) else { return nil }
+        return delimiter.unicodeScalars.first
+    }
+
     /// - Returns: Delimiter between cells based on the first row in the CSV. Falls back to `.comma`.
     public static func guessed(string: String) -> CSVDelimiter {
         let recognizedDelimiterCharacters = CSVDelimiter.recognized.map(\.rawValue)
@@ -20,31 +27,18 @@ extension CSVDelimiter {
         trimmedCharacters.remove("\t")
         let content = string.trimmingCharacters(in: trimmedCharacters)
 
-        var index = content.startIndex
-        while index < content.endIndex {
-            let character = content[index]
-            switch character {
-            case "\"":
-                // When encountering an open quote, skip to the closing counterpart.
-                // The quoted cell may span multiple lines. If no closing quote is found, skip to the end.
-
-                // 1) Advance one character to skip the quote
-                index = content.index(after: index)
-
-                // 2) Look for the closing quote and move current position after it
-                if index < content.endIndex,
-                   let closingQuoteInddex = content[index...].firstIndex(of: character) {
-                    index = content.index(after: closingQuoteInddex)
-                } else {
-                    index = content.endIndex
+        // Recognized separators and quotes are single scalars, even when a combining
+        // mark in the next cell joins them into one Character.
+        var quoted = false
+        for scalar in content.unicodeScalars {
+            if scalar == "\"" {
+                quoted.toggle()
+            } else if !quoted {
+                let character = Character(scalar)
+                if character.isNewline { break }
+                if recognizedDelimiterCharacters.contains(character) {
+                    return CSVDelimiter(rawValue: character)
                 }
-            case _ where character.isNewline:
-                // End of the first row
-                return .comma
-            case _ where recognizedDelimiterCharacters.contains(character):
-                return CSVDelimiter(rawValue: character)
-            default:
-                index = content.index(after: index)
             }
         }
 

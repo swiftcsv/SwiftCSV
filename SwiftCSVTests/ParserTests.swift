@@ -44,6 +44,45 @@ class FinalEmptyFieldTests: XCTestCase {
     }
 }
 
+final class CombiningMarkTests: XCTestCase {
+    func testLeadingMarkAfterDelimiter() throws {
+        for delimiter in CSVDelimiter.recognized {
+            let separator = delimiter.rawValue
+            let text = "x\(separator)y\r\na\(separator)\u{301}b"
+            let csv = try EnumeratedCSV(string: text, delimiter: delimiter)
+            XCTAssertEqual(csv.rows, [["a", "\u{301}b"]])
+            XCTAssertEqual(try EnumeratedCSV(string: csv.serialized, delimiter: delimiter).rows, csv.rows)
+        }
+    }
+
+    func testLeadingMarkAfterOpeningQuote() throws {
+        let csv = try EnumeratedCSV(string: "x,y\n\"\u{301}b\",a", delimiter: .comma)
+        XCTAssertEqual(csv.rows, [["\u{301}b", "a"]])
+    }
+
+    func testGuessDelimiterWithLeadingMarksInHeader() throws {
+        let csv = try EnumeratedCSV(string: "\"\u{301}a,b\";\u{301}c\n1;2")
+        XCTAssertEqual(csv.header, ["\u{301}a,b", "\u{301}c"])
+        XCTAssertEqual(csv.rows, [["1", "2"]])
+    }
+
+    func testLiteralSeparatorAndEscapedQuoteBeforeMarksRoundTrip() throws {
+        let csv = try EnumeratedCSV(string: "x,y\n\"a,\u{301}b\",\"c\"\"\u{301}d\"", delimiter: .comma)
+        XCTAssertEqual(csv.rows, [["a,\u{301}b", "c\"\u{301}d"]])
+        XCTAssertEqual(try EnumeratedCSV(string: csv.serialized, delimiter: .comma).rows, csv.rows)
+    }
+
+    func testCustomDelimiterStaysOneCharacter() throws {
+        let separator: Character = ",\u{301}"
+        let csv = try EnumeratedCSV(string: "x\(separator)y\na,b\(separator)c", delimiter: .character(separator))
+        XCTAssertEqual(csv.header, ["x", "y"])
+        XCTAssertEqual(csv.rows, [["a,b", "c"]])
+
+        let accented = try EnumeratedCSV(string: "xey\ne\u{301}eok", delimiter: "e")
+        XCTAssertEqual(accented.rows, [["é", "ok"]])
+    }
+}
+
 class ParserTests: XCTestCase {
     func testParseArray_RowLimitAndOffset() throws {
         let string = "id,name\n1,foo\n2,bar\n3,baz"
