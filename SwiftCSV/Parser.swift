@@ -67,9 +67,6 @@ enum Parser {
                                  rowCallback: @escaping ([String]) throws -> ()) throws {
         let maxRowIndex = rowLimit.flatMap { $0 < 0 ? nil : offset + $0 }
 
-        var currentIndex = text.startIndex
-        let endIndex = text.endIndex
-
         var fields = [String]()
         let delimiter = delimiter.rawValue
         var field = ""
@@ -106,13 +103,9 @@ enum Parser {
             return rowNumber >= maxRowIndex
         }
 
-        while currentIndex < endIndex,
-              !limitReached(rowIndex) {
-            let char = text[currentIndex]
-
+        var characters = text.makeIterator()
+        while !limitReached(rowIndex), let char = characters.next() {
             try state.change(char)
-
-            currentIndex = text.index(after: currentIndex)
         }
 
         // Append remainder of the cache, unless we're past the limit already.

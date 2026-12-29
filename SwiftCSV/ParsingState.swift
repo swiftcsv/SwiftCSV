@@ -22,6 +22,7 @@ struct ParsingState {
     private(set) var innerQuotes = false
 
     let delimiter: Character
+    private let delimiterScalar: Unicode.Scalar?
     let finishRow: () throws -> Void
     let appendChar: (Character) throws -> Void
     let finishField: () throws -> Void
@@ -32,6 +33,7 @@ struct ParsingState {
          finishField: @escaping () throws -> Void) {
 
         self.delimiter = delimiter
+        self.delimiterScalar = CSVDelimiter.recognizedScalar(for: delimiter)
         self.finishRow = finishRow
         self.appendChar = appendChar
         self.finishField = finishField
@@ -39,11 +41,25 @@ struct ParsingState {
 
     /// - Throws: `CSVParseError`
     mutating func change(_ char: Character) throws {
+        // Swift can group a quote or separator with a combining mark from the next field.
+        // Keep custom delimiters whole and split only clusters containing CSV syntax.
+        let isDelimiter = char == delimiter
+        if !char.isASCII, !isDelimiter,
+           char.unicodeScalars.contains(where: { $0 == "\"" || $0 == delimiterScalar }) {
+            for scalar in char.unicodeScalars {
+                try consume(Character(scalar), isDelimiter: scalar == delimiterScalar)
+            }
+        } else {
+            try consume(char, isDelimiter: isDelimiter)
+        }
+    }
+
+    private mutating func consume(_ char: Character, isDelimiter: Bool) throws {
         if atStart {
             if char == "\"" {
                 atStart = false
                 parsingQuotes = true
-            } else if char == delimiter {
+            } else if isDelimiter {
                 try finishField()
             } else if char.isNewline {
                 try finishRow()
@@ -65,7 +81,7 @@ struct ParsingState {
             } else {
                 if char == "\"" {
                     innerQuotes = true
-                } else if char == delimiter {
+                } else if isDelimiter {
                     atStart = true
                     parsingField = false
                     innerQuotes = false
@@ -84,7 +100,7 @@ struct ParsingState {
                 if char == "\"" {
                     try appendChar(char)
                     innerQuotes = false
-                } else if char == delimiter {
+                } else if isDelimiter {
                     atStart = true
                     parsingField = false
                     innerQuotes = false
