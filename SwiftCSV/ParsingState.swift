@@ -37,6 +37,15 @@ struct ParsingState {
         self.finishField = finishField
     }
 
+    /// Checks that the input may end in the current state.
+    ///
+    /// - Throws: `CSVParseError`
+    func finishInput() throws {
+        if parsingField && innerQuotes {
+            throw CSVParseError.quotation(message: "Unescaped quote at end of input")
+        }
+    }
+
     /// - Throws: `CSVParseError`
     mutating func change(_ char: Character) throws {
         if atStart {
