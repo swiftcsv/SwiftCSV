@@ -39,6 +39,60 @@ class EnumeratedViewTests: XCTestCase {
         XCTAssertEqual(csv.rows, expected)
     }
 
+    func testEnumerateAsArrayWithOverflowingRowLimit() throws {
+        var rows = [[String]]()
+        try csv.enumerateAsArray(startAt: 1, rowLimit: Int.max) { rows.append($0) }
+        XCTAssertEqual(rows, csv.rows)
+
+        rows = []
+        try csv.enumerateAsArray(startAt: Int.max, rowLimit: 1) { rows.append($0) }
+        XCTAssertTrue(rows.isEmpty)
+    }
+
+    func testEnumerateAsArrayWithNonOverflowingRowLimits() throws {
+        for limit in [nil, -1, Int.max - 1] as [Int?] {
+            var rows = [[String]]()
+            try csv.enumerateAsArray(startAt: 1, rowLimit: limit) { rows.append($0) }
+            XCTAssertEqual(rows, csv.rows)
+        }
+
+        for limit in [0, 1, 2] {
+            var rows = [[String]]()
+            try csv.enumerateAsArray(startAt: 1, rowLimit: limit) { rows.append($0) }
+            XCTAssertEqual(rows, Array(csv.rows.prefix(limit)))
+        }
+    }
+
+    func testEnumerateAsArrayWithNegativeOffsetPreservesExistingLimits() throws {
+        let text = "a\nb\nc"
+        let allRows = [["a"], ["b"], ["c"]]
+        func expectRows(offset: Int, limit: Int?, expected: [[String]]) throws {
+            var rows = [[String]]()
+            try Parser.enumerateAsArray(text: text, delimiter: CSVDelimiter.comma,
+                                        startAt: offset, rowLimit: limit) { rows.append($0) }
+            XCTAssertEqual(rows, expected, "offset: \(offset), limit: \(String(describing: limit))")
+        }
+        try expectRows(offset: -1, limit: nil, expected: allRows)
+        try expectRows(offset: -1, limit: -1, expected: allRows)
+        try expectRows(offset: -1, limit: 0, expected: [])
+        try expectRows(offset: -1, limit: 1, expected: [])
+        try expectRows(offset: -1, limit: 2, expected: [["a"]])
+        try expectRows(offset: -1, limit: Int.max, expected: allRows)
+        try expectRows(offset: Int.min, limit: Int.max, expected: [])
+    }
+
+    func testCSVInitializersWithOverflowingRowLimit() throws {
+        let enumerated = try CSV<Enumerated>(string: string, delimiter: ",", rowLimit: Int.max)
+        XCTAssertEqual(enumerated.rows, csv.rows)
+
+        let named = try CSV<Named>(string: string, delimiter: ",", rowLimit: Int.max)
+        XCTAssertEqual(named.rows, [
+            ["id": "1", "name": "Alice", "age": "18"],
+            ["id": "2", "name": "Bob", "age": "19"],
+            ["id": "3", "name": "Charlie", "age": "20"]
+        ])
+    }
+
     func testColumns() {
         let expected = [
             Enumerated.Column(header: "id", rows: ["1", "2", "3"]),

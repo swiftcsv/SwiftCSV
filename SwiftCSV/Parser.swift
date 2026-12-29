@@ -49,6 +49,19 @@ enum Parser {
         return rows
     }
 
+    private static func maximumRowIndex(offset: Int, rowLimit: Int?) -> Int? {
+        switch rowLimit {
+        case nil:
+            return nil
+        case let limit? where limit < 0:
+            return nil
+        case let limit?:
+            let (index, overflow) = offset.addingReportingOverflow(limit)
+            // A limit beyond Int.max cannot be reached by any row index.
+            return overflow ? nil : index
+        }
+    }
+
     /// Parse `text` and provide each row to `rowCallback` as an array of field values, one for each column per
     /// line of text, separated by `delimiter`.
     ///
@@ -65,7 +78,7 @@ enum Parser {
                                  startAt offset: Int = 0,
                                  rowLimit: Int? = nil,
                                  rowCallback: @escaping ([String]) throws -> ()) throws {
-        let maxRowIndex = rowLimit.flatMap { $0 < 0 ? nil : offset + $0 }
+        let maxRowIndex = maximumRowIndex(offset: offset, rowLimit: rowLimit)
 
         var currentIndex = text.startIndex
         let endIndex = text.endIndex
