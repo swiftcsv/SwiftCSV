@@ -39,7 +39,9 @@ fileprivate extension String {
     func enquoted(whenContaining separator: String) -> String {
         // Quote fields containing delimiters, quotes or line breaks, and double embedded quotes.
         // For more information, see https://www.rfc-editor.org/rfc/rfc4180.html
-        if self.contains(separator) || self.contains(Self.quote) || self.contains(where: { $0.isNewline }) {
+        // Also quote fields with leading whitespace, which the parser skips outside of quotes.
+        if self.contains(separator) || self.contains(Self.quote) || self.contains(where: { $0.isNewline })
+            || self.first?.isWhitespace == true {
             return Self.quote + self.replacingOccurrences(of: Self.quote, with: Self.quote + Self.quote) + Self.quote
         } else {
             return self

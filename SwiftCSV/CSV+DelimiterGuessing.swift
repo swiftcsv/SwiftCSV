@@ -11,37 +11,40 @@ import Foundation
 extension CSVDelimiter {
     public static let recognized: [CSVDelimiter] = [.comma, .tab, .semicolon]
 
-    /// - Returns: Delimiter between cells based on the first line in the CSV. Falls back to `.comma`.
+    /// - Returns: Delimiter between cells based on the first row in the CSV. Falls back to `.comma`.
     public static func guessed(string: String) -> CSVDelimiter {
         let recognizedDelimiterCharacters = CSVDelimiter.recognized.map(\.rawValue)
 
         // Trim newline and spaces, but keep tabs (as delimiters)
         var trimmedCharacters = CharacterSet.whitespacesAndNewlines
         trimmedCharacters.remove("\t")
-        let line = string.trimmingCharacters(in: trimmedCharacters).firstLine
+        let content = string.trimmingCharacters(in: trimmedCharacters)
 
-        var index = line.startIndex
-        while index < line.endIndex {
-            let character = line[index]
+        var index = content.startIndex
+        while index < content.endIndex {
+            let character = content[index]
             switch character {
             case "\"":
                 // When encountering an open quote, skip to the closing counterpart.
-                // If none is found, skip to end of line.
+                // The quoted cell may span multiple lines. If no closing quote is found, skip to the end.
 
                 // 1) Advance one character to skip the quote
-                index = line.index(after: index)
+                index = content.index(after: index)
 
                 // 2) Look for the closing quote and move current position after it
-                if index < line.endIndex,
-                   let closingQuoteInddex = line[index...].firstIndex(of: character) {
-                    index = line.index(after: closingQuoteInddex)
+                if index < content.endIndex,
+                   let closingQuoteInddex = content[index...].firstIndex(of: character) {
+                    index = content.index(after: closingQuoteInddex)
                 } else {
-                    index = line.endIndex
+                    index = content.endIndex
                 }
+            case _ where character.isNewline:
+                // End of the first row
+                return .comma
             case _ where recognizedDelimiterCharacters.contains(character):
                 return CSVDelimiter(rawValue: character)
             default:
-                index = line.index(after: index)
+                index = content.index(after: index)
             }
         }
 
