@@ -84,6 +84,16 @@ class NamedViewTests: XCTestCase {
         XCTAssertEqual(csv.serialized, "id,name,age\n1,Alice,18\n2,Bob,19\n3,Charlie,20")
     }
   
+    func testSerializationPreservesColumnPositionsForMissingKeys() throws {
+        let header = ["id", "name", "age"]
+        var view = try Named(header: header, text: string, delimiter: .comma)
+        view.rows[0].removeValue(forKey: "name")
+        view.rows[1].removeValue(forKey: "age")
+
+        let output = view.serialize(header: header, delimiter: .comma)
+        XCTAssertEqual(output, "id,name,age\n1,,18\n2,Bob,\n3,Charlie,20")
+    }
+
     func testSerializationWithDoubleQuotes() throws {
         csv = try CSV<Named>(string: "id,\"the, name\",age\n1,\"Alice, In, Wonderland\",18\n2,Bob,19\n3,Charlie,20")
         XCTAssertEqual(csv.serialized, "id,\"the, name\",age\n1,\"Alice, In, Wonderland\",18\n2,Bob,19\n3,Charlie,20")

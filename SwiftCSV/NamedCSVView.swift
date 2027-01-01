@@ -36,7 +36,7 @@ public struct Named: CSVView {
 
     public func serialize(header: [String], delimiter: CSVDelimiter) -> String {
         let rowsOrderingCellsByHeader = rows.map { row in
-            header.map { cellID in row[cellID]! }
+            header.map { cellID in row[cellID] ?? "" }
         }
 
         return Serializer.serialize(header: header, rows: rowsOrderingCellsByHeader, delimiter: delimiter)
